@@ -1,0 +1,196 @@
+// Online C compiler to run C program online
+#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+
+#define MAX 1000
+
+struct Supply {
+    char name[50];
+    int quantity;
+    char status[20]; // "Available" or "Out of Stock"
+};
+
+struct Supply inventory[MAX];
+int count = 0;
+
+// Function prototypes
+void addSupply();
+void viewSupplies();
+void updateStatus();
+void searchSupply();
+int containsIgnoreCase(const char *haystack, const char *needle);
+
+int main() {
+    int choice;
+
+    do {
+        printf("\n====== SCHOOL SUPPLIES INVENTORY ======\n");
+        printf("[1] Add School Supply\n");
+        printf("[2] View All Supplies\n");
+        printf("[3] Update Availability Status\n");
+        printf("[4] Search Supply\n");
+        printf("[5] Exit\n");
+        printf("Choose an option: ");
+        if (scanf("%d", &choice) != 1) {
+            // handle non-number input
+            printf("Invalid input. Try again.\n");
+            // clear stdin
+            int c;
+            while ((c = getchar()) != '\n' && c != EOF) {}
+            choice = 0;
+            continue;
+        }
+        getchar(); // clear newline
+
+        switch(choice) {
+            case 1:
+                addSupply();
+                break;
+            case 2:
+                viewSupplies();
+                break;
+            case 3:
+                updateStatus();
+                break;
+            case 4:
+                searchSupply();
+                break;
+            case 5:
+                printf("\nExiting program...\n");
+                break;
+            default:
+                printf("\nInvalid choice. Try again.\n");
+        }
+    } while(choice != 5);
+
+    return 0;
+}
+
+// Add item
+void addSupply() {
+    if (count >= MAX) {
+        printf("Inventory full!\n");
+        return;
+    }
+
+    printf("\nEnter supply name: ");
+    if (fgets(inventory[count].name, sizeof(inventory[count].name), stdin) == NULL) return;
+    inventory[count].name[strcspn(inventory[count].name, "\n")] = '\0';
+
+    printf("Enter quantity: ");
+    if (scanf("%d", &inventory[count].quantity) != 1) {
+        printf("Invalid quantity. Aborting add.\n");
+        // clear stdin
+        int c;
+        while ((c = getchar()) != '\n' && c != EOF) {}
+        return;
+    }
+    getchar();
+
+    strcpy(inventory[count].status, "Available");
+
+    count++;
+    printf("Supply added successfully!\n");
+}
+
+// View items
+void viewSupplies() {
+    if (count == 0) {
+        printf("\nNo supplies in inventory.\n");
+        return;
+    }
+
+    printf("\n======= ALL SCHOOL SUPPLIES =======\n");
+    for (int i = 0; i < count; i++) {
+        printf("%d. %s | Qty: %d | Status: %s\n",
+            i + 1,
+            inventory[i].name,
+            inventory[i].quantity,
+            inventory[i].status
+        );
+    }
+}
+
+// Update availability
+void updateStatus() {
+    int index, choice;
+
+    if (count == 0) {
+        printf("\nNo supplies to update.\n");
+        return;
+    }
+
+    viewSupplies();
+
+    printf("\nSelect supply number to update: ");
+    if (scanf("%d", &index) != 1) {
+        printf("Invalid input.\n");
+        int c; while ((c = getchar()) != '\n' && c != EOF) {}
+        return;
+    }
+    getchar();
+
+    if (index < 1 || index > count) {
+        printf("Invalid number!\n");
+        return;
+    }
+
+    printf("Set status:\n");
+    printf("[1] Available\n");
+    printf("[2] Out of Stock\n");
+    printf("Choice: ");
+    if (scanf("%d", &choice) != 1) {
+        printf("Invalid input.\n");
+        int c; while ((c = getchar()) != '\n' && c != EOF) {}
+        return;
+    }
+    getchar();
+
+    if (choice == 1)
+        strcpy(inventory[index-1].status, "Available");
+    else
+        strcpy(inventory[index-1].status, "Out of Stock");
+
+    printf("Status updated successfully!\n");
+}
+
+// Search by name
+void searchSupply() {
+    char searchName[50];
+    int found = 0;
+
+    printf("\nEnter name to search: ");
+    if (fgets(searchName, sizeof(searchName), stdin) == NULL) return;
+    searchName[strcspn(searchName, "\n")] = '\0';
+
+    printf("\nSearch results:\n");
+    for (int i = 0; i < count; i++) {
+        if (containsIgnoreCase(inventory[i].name, searchName)) {
+            printf("%d. %s | Qty: %d | Status: %s\n",
+                i + 1, inventory[i].name, inventory[i].quantity, inventory[i].status);
+            found = 1;
+        }
+    }
+
+    if (!found)
+        printf("No matching supply found.\n");
+}
+
+// Case-insensitive substring check
+int containsIgnoreCase(const char *haystack, const char *needle) {
+    if (!*needle) return 1; // empty needle matches
+    size_t hlen = strlen(haystack);
+    size_t nlen = strlen(needle);
+
+    for (size_t i = 0; i + nlen <= hlen; i++) {
+        size_t j;
+        for (j = 0; j < nlen; j++) {
+            char a = haystack[i + j];
+            char b = needle[j];
+            if (tolower((unsigned char)a) != tolower((unsigned char)b)) break;
+        }
+        if (j == nlen) return 1;
+    }
+    return 0;
+}
